@@ -6,6 +6,7 @@ import {
   type OllamaModel,
   type OllamaBenchmarkResult,
 } from "./aiService";
+import { getPref, setPref } from "../utils/prefs";
 
 function getPrefElement(_window: Window, key: string): HTMLElement | null {
   const addonRef = addon?.data?.config?.addonRef || "";
@@ -103,6 +104,11 @@ export async function registerPrefsScripts(_window: Window) {
     const recGemmaBtn = _window.document.getElementById(
       "ollama-rec-model-gemma4-e2b",
     ) as HTMLElement | null;
+    const menulist = getPrefElement(_window, "ollamaModel") as any;
+    const manualInput = getPrefElement(
+      _window,
+      "ollamaModel-manual",
+    ) as HTMLInputElement | null;
 
     if (testBtn && !(testBtn as any)._ollamaBound) {
       testBtn.addEventListener("click", () => handleTestConnection(_window));
@@ -152,6 +158,32 @@ export async function registerPrefsScripts(_window: Window) {
       );
       (recGemmaBtn as any)._ollamaBound = true;
     }
+    if (menulist && !(menulist as any)._ollamaBound) {
+      const syncFromMenulist = () => {
+        const selectedModel =
+          menulist.value ||
+          menulist.selectedItem?.value ||
+          menulist.selectedItem?.getAttribute?.("value") ||
+          "";
+        if (selectedModel) {
+          applySelectedModel(_window, selectedModel);
+        }
+      };
+      menulist.addEventListener("command", syncFromMenulist);
+      menulist.addEventListener("change", syncFromMenulist);
+      (menulist as any)._ollamaBound = true;
+    }
+    if (manualInput && !(manualInput as any)._ollamaBound) {
+      const syncFromManual = () => {
+        const modelName = String(manualInput.value || "").trim();
+        if (modelName) {
+          applySelectedModel(_window, modelName, false);
+        }
+      };
+      manualInput.addEventListener("change", syncFromManual);
+      manualInput.addEventListener("blur", syncFromManual);
+      (manualInput as any)._ollamaBound = true;
+    }
 
     // Load models on initial load
     await handleRefreshModels(_window);
@@ -161,6 +193,34 @@ export async function registerPrefsScripts(_window: Window) {
     _window.document.addEventListener("DOMContentLoaded", initializeProviderUI);
   } else {
     initializeProviderUI();
+  }
+}
+
+function applySelectedModel(
+  _window: Window,
+  modelName: string,
+  syncManualInput: boolean = true,
+) {
+  const model = String(modelName || "").trim();
+  if (!model) {
+    return;
+  }
+
+  setPref("ollamaModel", model);
+
+  const menulist = getPrefElement(_window, "ollamaModel") as any;
+  if (menulist) {
+    menulist.value = model;
+  }
+
+  if (syncManualInput) {
+    const manualInput = getPrefElement(
+      _window,
+      "ollamaModel-manual",
+    ) as HTMLInputElement | null;
+    if (manualInput) {
+      manualInput.value = model;
+    }
   }
 }
 
@@ -178,6 +238,7 @@ function handlePickRecommendedModel(_window: Window, modelName: string) {
   if (!input) return;
 
   input.value = modelName;
+  applySelectedModel(_window, modelName);
 
   if (progressBox && progressText) {
     progressBox.style.display = "block";
@@ -241,10 +302,10 @@ async function handleRefreshModels(_window: Window) {
       menupopup.appendChild(menuitem);
     });
 
-    // Select first model by default
-    if (models.length > 0) {
-      menulist.value = models[0].name;
-    }
+    const prefModel = String(getPref("ollamaModel") || "").trim();
+    const selectedModel =
+      models.find((m) => m.name === prefModel)?.name || models[0].name;
+    applySelectedModel(_window, selectedModel);
 
     if (statusEl)
       statusEl.textContent = `Found ${models.length} model(s) ✓`;
