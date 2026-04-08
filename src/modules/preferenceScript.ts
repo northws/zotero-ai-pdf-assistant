@@ -7,6 +7,23 @@ import {
   type OllamaBenchmarkResult,
 } from "./aiService";
 
+function getPrefElement(_window: Window, key: string): HTMLElement | null {
+  const addonRef = addon?.data?.config?.addonRef || "";
+  const exactId = addonRef
+    ? `zotero-prefpane-${addonRef}-${key}`
+    : `zotero-prefpane-__addonRef__-${key}`;
+
+  return (
+    (_window.document.getElementById(exactId) as HTMLElement | null) ||
+    (_window.document.getElementById(
+      `zotero-prefpane-__addonRef__-${key}`,
+    ) as HTMLElement | null) ||
+    (_window.document.querySelector(
+      `[id^="zotero-prefpane-"][id$="-${key}"]`,
+    ) as HTMLElement | null)
+  );
+}
+
 export async function registerPrefsScripts(_window: Window) {
   addon.data.prefs = {
     window: _window,
@@ -16,8 +33,9 @@ export async function registerPrefsScripts(_window: Window) {
 
   // Handle AI Provider change
   const initializeProviderUI = () => {
-    const aiProviderSelect = _window.document.getElementById(
-      "zotero-prefpane-__addonRef__-aiProvider",
+    const aiProviderSelect = getPrefElement(
+      _window,
+      "aiProvider",
     ) as HTMLSelectElement | null;
     const openaiConfigBox = _window.document.getElementById(
       "openai-config-box",
@@ -47,7 +65,10 @@ export async function registerPrefsScripts(_window: Window) {
     updateVisibility();
 
     // Event listener for changes
-    aiProviderSelect.addEventListener("change", updateVisibility);
+    if (!(aiProviderSelect as any)._ollamaBound) {
+      aiProviderSelect.addEventListener("change", updateVisibility);
+      (aiProviderSelect as any)._ollamaBound = true;
+    }
   };
 
   // Initialize Ollama UI components
@@ -71,23 +92,29 @@ export async function registerPrefsScripts(_window: Window) {
       "ollama-download-cancel-btn",
     ) as HTMLElement | null;
 
-    if (testBtn) {
+    if (testBtn && !(testBtn as any)._ollamaBound) {
       testBtn.addEventListener("click", () => handleTestConnection(_window));
+      (testBtn as any)._ollamaBound = true;
     }
-    if (refreshBtn) {
+    if (refreshBtn && !(refreshBtn as any)._ollamaBound) {
       refreshBtn.addEventListener("click", () => handleRefreshModels(_window));
+      (refreshBtn as any)._ollamaBound = true;
     }
-    if (benchmarkBtn) {
+    if (benchmarkBtn && !(benchmarkBtn as any)._ollamaBound) {
       benchmarkBtn.addEventListener("click", () => handleBenchmarkModel(_window));
+      (benchmarkBtn as any)._ollamaBound = true;
     }
-    if (downloadBtn) {
+    if (downloadBtn && !(downloadBtn as any)._ollamaBound) {
       downloadBtn.addEventListener("click", () => handleToggleDownloadUI(_window));
+      (downloadBtn as any)._ollamaBound = true;
     }
-    if (downloadStartBtn) {
+    if (downloadStartBtn && !(downloadStartBtn as any)._ollamaBound) {
       downloadStartBtn.addEventListener("click", () => handleDownloadModel(_window));
+      (downloadStartBtn as any)._ollamaBound = true;
     }
-    if (downloadCancelBtn) {
+    if (downloadCancelBtn && !(downloadCancelBtn as any)._ollamaBound) {
       downloadCancelBtn.addEventListener("click", () => handleToggleDownloadUI(_window));
+      (downloadCancelBtn as any)._ollamaBound = true;
     }
 
     // Load models on initial load
@@ -126,9 +153,7 @@ async function handleTestConnection(_window: Window) {
 }
 
 async function handleRefreshModels(_window: Window) {
-  const menulist = _window.document.getElementById(
-    "zotero-prefpane-__addonRef__-ollamaModel",
-  ) as any;
+  const menulist = getPrefElement(_window, "ollamaModel") as any;
   const menupopup = menulist?.querySelector("menupopup") as any;
   const statusEl = _window.document.getElementById(
     "ollama-connection-status",
@@ -174,9 +199,7 @@ async function handleRefreshModels(_window: Window) {
 }
 
 async function handleBenchmarkModel(_window: Window) {
-  const menulist = _window.document.getElementById(
-    "zotero-prefpane-__addonRef__-ollamaModel",
-  ) as any;
+  const menulist = getPrefElement(_window, "ollamaModel") as any;
   const progressBox = _window.document.getElementById(
     "ollama-progress-box",
   ) as HTMLElement | null;

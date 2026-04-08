@@ -20,7 +20,7 @@
     <html:select
       id="zotero-prefpane-__addonRef__-aiProvider"
       preference="aiProvider"
-      onchange="Zotero.__addonInstance__.hooks.onPrefsEvent('aiProviderChange', this.value)"
+      onchange="Zotero.__addonInstance__.hooks.onPrefsEvent('aiProviderChange', { window, value: this.value })"
     >
       <html:option value="openai" data-l10n-id="pref-aiProvider-openai">OpenAI</html:option>
       <html:option value="ollama" data-l10n-id="pref-aiProvider-ollama">Ollama (Local)</html:option>
