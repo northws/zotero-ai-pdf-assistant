@@ -16,7 +16,7 @@ pref-ollamaBaseUrl = Ollama 地址
 pref-ollamaModel = 模型（如 mistral, neural-chat）
 pref-ollama-manual-model = 手动输入模型（备用）：
 pref-ollama-think =
-    .label = 启用思考模型 think 模式
+    .label = 启用 think 模式（适用于思考模型）
 
 pref-ollama-test-connection = 测试连接
 pref-ollama-refresh-models = 刷新模型列表

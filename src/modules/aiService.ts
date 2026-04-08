@@ -384,7 +384,6 @@ async function requestOllamaChatCompletion(
   const ollamaBaseUrl = normalizeOllamaBaseUrl(
     String(getPref("ollamaBaseUrl") || "http://localhost:11434"),
   );
-  const think = Boolean(getPref("ollamaThink"));
   const temperature = Number(getPref("temperature") ?? 0.2);
   const useStream =
     options.stream !== undefined
@@ -396,7 +395,6 @@ async function requestOllamaChatCompletion(
   const chatBody = {
     model,
     messages,
-    think,
     options: {
       temperature,
     },
@@ -404,7 +402,6 @@ async function requestOllamaChatCompletion(
   const generateBody = {
     model,
     prompt: messagesToOllamaPrompt(messages),
-    think,
     options: {
       temperature,
     },
