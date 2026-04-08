@@ -8,9 +8,14 @@ declare namespace _ZoteroTypes {
   interface Prefs {
     PluginPrefsMap: {
       "enable": boolean;
+      "aiProvider": string;
       "apiBaseUrl": string;
       "apiKey": string;
       "model": string;
+      "ollamaBaseUrl": string;
+      "ollamaModel": string;
+      "ollamaThink": boolean;
+      "ollamaDisableThink": boolean;
       "temperature": number;
       "enableStreaming": boolean;
       "targetLanguage": string;

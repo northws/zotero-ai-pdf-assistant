@@ -103,6 +103,11 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
     case "load":
       registerPrefsScripts(data.window);
       break;
+    case "aiProviderChange":
+      if (data?.window) {
+        await registerPrefsScripts(data.window);
+      }
+      break;
     default:
       return;
   }
