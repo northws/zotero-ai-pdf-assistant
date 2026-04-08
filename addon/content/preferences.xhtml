@@ -68,7 +68,9 @@
   <!-- Ollama Configuration Section -->
   <groupbox id="ollama-config-box" style="display: none;">
     <label><html:h3 data-l10n-id="pref-ollama-config-title"></html:h3></label>
-    <hbox align="center">
+    
+    <!-- Connection and Service Controls -->
+    <hbox>
       <html:label
         for="zotero-prefpane-__addonRef__-ollamaBaseUrl"
         data-l10n-id="pref-ollamaBaseUrl"
@@ -79,19 +81,96 @@
         preference="ollamaBaseUrl"
         value="http://localhost:11434"
       ></html:input>
+      <html:button
+        id="ollama-test-connection-btn"
+        data-l10n-id="pref-ollama-test-connection"
+        style="margin-left: 10px;"
+      ></html:button>
     </hbox>
-    <hbox align="center">
+    
+    <!-- Connection Status -->
+    <hbox>
+      <html:span
+        id="ollama-connection-status"
+        style="color: #666; font-size: 12px; margin-left: 120px;"
+      ></html:span>
+    </hbox>
+
+    <!-- Model List and Management -->
+    <hbox>
       <html:label
         for="zotero-prefpane-__addonRef__-ollamaModel"
         data-l10n-id="pref-ollamaModel"
       ></html:label>
+      <html:select
+        id="zotero-prefpane-__addonRef__-ollamaModel"
+        style="flex: 1;"
+      >
+        <html:option value="">Loading models...</html:option>
+      </html:select>
+    </hbox>
+
+    <!-- Manual Model Input (fallback) -->
+    <hbox>
+      <html:label data-l10n-id="pref-ollama-manual-model"></html:label>
       <html:input
         type="text"
-        id="zotero-prefpane-__addonRef__-ollamaModel"
+        id="zotero-prefpane-__addonRef__-ollamaModel-manual"
         preference="ollamaModel"
         placeholder="mistral, neural-chat, openchat..."
       ></html:input>
     </hbox>
+
+    <!-- Model Management Buttons -->
+    <hbox style="margin-top: 10px;">
+      <html:button
+        id="ollama-refresh-models-btn"
+        data-l10n-id="pref-ollama-refresh-models"
+      ></html:button>
+      <html:button
+        id="ollama-benchmark-btn"
+        data-l10n-id="pref-ollama-benchmark"
+        style="margin-left: 10px;"
+      ></html:button>
+      <html:button
+        id="ollama-download-btn"
+        data-l10n-id="pref-ollama-download"
+        style="margin-left: 10px;"
+      ></html:button>
+    </hbox>
+
+    <!-- Download Dialog -->
+    <hbox id="ollama-download-section" style="display: none; margin-top: 10px;">
+      <html:label
+        for="ollama-download-model-input"
+        data-l10n-id="pref-ollama-download-model"
+      ></html:label>
+      <html:input
+        type="text"
+        id="ollama-download-model-input"
+        placeholder="e.g., llama2, mistral, neural-chat"
+      ></html:input>
+      <html:button
+        id="ollama-download-start-btn"
+        data-l10n-id="pref-ollama-download-start"
+        style="margin-left: 10px;"
+      ></html:button>
+      <html:button
+        id="ollama-download-cancel-btn"
+        data-l10n-id="pref-ollama-download-cancel"
+        style="margin-left: 10px;"
+      ></html:button>
+    </hbox>
+
+    <!-- Progress Information -->
+    <hbox id="ollama-progress-box" style="display: none; margin-top: 10px;">
+      <html:span
+        id="ollama-progress-text"
+        style="color: #0066cc; font-size: 12px;"
+      ></html:span>
+    </hbox>
+
+    <!-- Help Text -->
     <hbox>
       <html:p data-l10n-id="pref-ollama-help"></html:p>
     </hbox>

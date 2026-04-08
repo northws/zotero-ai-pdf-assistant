@@ -444,3 +444,215 @@ export async function chatWithSelection(
     options,
   );
 }
+
+/**
+ * Ollama Service Management Functions
+ */
+
+export interface OllamaModel {
+  name: string;
+  modified_at: string;
+  size: number;
+  digest: string;
+}
+
+export interface OllamaBenchmarkResult {
+  model: string;
+  responseTime: number; // milliseconds
+  tokensPerSecond: number;
+  success: boolean;
+  error?: string;
+}
+
+/**
+ * Get list of available models from Ollama service
+ */
+export async function getOllamaModels(): Promise<OllamaModel[]> {
+  const ollamaBaseUrl = String(getPref("ollamaBaseUrl") || "http://localhost:11434");
+  const tagsUrl = `${ollamaBaseUrl.replace(/\/$/, "")}/api/tags`;
+
+  try {
+    const xhr = await Zotero.HTTP.request("GET", tagsUrl, {
+      responseType: "json",
+    });
+
+    if (!xhr || xhr.status !== 200) {
+      throw new Error(`Failed to fetch models: ${xhr?.status || "unknown status"}`);
+    }
+
+    const models = xhr.response?.models || [];
+    return models as OllamaModel[];
+  } catch (error) {
+    ztoolkit.log("Error fetching Ollama models:", error);
+    throw error;
+  }
+}
+
+/**
+ * Test connection to Ollama service
+ */
+export async function testOllamaConnection(): Promise<{
+  status: "success" | "failed";
+  message: string;
+  responseTime?: number;
+}> {
+  const ollamaBaseUrl = String(getPref("ollamaBaseUrl") || "http://localhost:11434");
+  const healthUrl = `${ollamaBaseUrl.replace(/\/$/, "")}/api/generate`;
+
+  const startTime = Date.now();
+
+  try {
+    const xhr = await Zotero.HTTP.request("POST", healthUrl, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "test",
+        prompt: "test",
+        stream: false,
+      }),
+      responseType: "json",
+      timeout: 5000,
+    });
+
+    const responseTime = Date.now() - startTime;
+
+    // Even if model not found, if we got a response, connection is good
+    if (xhr && xhr.status >= 200 && xhr.status < 500) {
+      return {
+        status: "success",
+        message: `Connected to Ollama at ${ollamaBaseUrl}`,
+        responseTime,
+      };
+    }
+
+    return {
+      status: "failed",
+      message: `Ollama returned: ${xhr?.status || "unknown"}`,
+    };
+  } catch (error) {
+    return {
+      status: "failed",
+      message: `Connection failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+    };
+  }
+}
+
+/**
+ * Benchmark a model's response time
+ */
+export async function benchmarkOllamaModel(
+  modelName: string,
+  testPrompt: string = "Hello, how are you?",
+): Promise<OllamaBenchmarkResult> {
+  const ollamaBaseUrl = String(getPref("ollamaBaseUrl") || "http://localhost:11434");
+  const generateUrl = `${ollamaBaseUrl.replace(/\/$/, "")}/api/generate`;
+
+  const startTime = Date.now();
+
+  try {
+    const xhr = await Zotero.HTTP.request("POST", generateUrl, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: modelName,
+        prompt: testPrompt,
+        stream: false,
+      }),
+      responseType: "json",
+      timeout: 60000,
+    });
+
+    const responseTime = Date.now() - startTime;
+
+    if (!xhr || xhr.status !== 200) {
+      throw new Error(`Request failed: ${xhr?.status || "unknown"}`);
+    }
+
+    const response = xhr.response;
+    const responseStr = response?.response || "";
+    // Rough estimation: assume ~4 chars per token
+    const estimatedTokens = Math.max(1, Math.ceil(responseStr.length / 4));
+    const tokensPerSecond = (estimatedTokens * 1000) / responseTime;
+
+    return {
+      model: modelName,
+      responseTime,
+      tokensPerSecond,
+      success: true,
+    };
+  } catch (error) {
+    const responseTime = Date.now() - startTime;
+    return {
+      model: modelName,
+      responseTime,
+      tokensPerSecond: 0,
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
+
+/**
+ * Trigger model download on Ollama service
+ */
+export async function pullOllamaModel(
+  modelName: string,
+  onProgress?: (status: string) => void,
+): Promise<{ success: boolean; message: string }> {
+  const ollamaBaseUrl = String(getPref("ollamaBaseUrl") || "http://localhost:11434");
+  const pullUrl = `${ollamaBaseUrl.replace(/\/$/, "")}/api/pull`;
+
+  try {
+    onProgress?.(`Downloading model: ${modelName}...`);
+
+    const xhr = await Zotero.HTTP.request("POST", pullUrl, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ name: modelName }),
+      responseType: "text",
+      timeout: 600000, // 10 minutes for large models
+      requestObserver: (req: XMLHttpRequest) => {
+        req.onprogress = () => {
+          const text = req.responseText || "";
+          const lines = text.split("\n");
+          const lastLine = lines[lines.length - 2] || "";
+          if (lastLine.trim()) {
+            try {
+              const data = JSON.parse(lastLine);
+              const status = data?.status || "Downloading...";
+              const digest = data?.digest || "";
+              const total = data?.total || 0;
+              const completed = data?.completed || 0;
+
+              if (total > 0) {
+                const percent = Math.round((completed / total) * 100);
+                onProgress?.(`${status} (${percent}%)`);
+              } else {
+                onProgress?.(`${status}`);
+              }
+            } catch (_e) {
+              // Ignore parse errors
+            }
+          }
+        };
+      },
+    });
+
+    if (!xhr || xhr.status !== 200) {
+      throw new Error(`Download failed: ${xhr?.status || "unknown"}`);
+    }
+
+    return {
+      success: true,
+      message: `Model ${modelName} downloaded successfully`,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      message: `Failed to download ${modelName}: ${error instanceof Error ? error.message : "Unknown error"}`,
+    };
+  }
+}

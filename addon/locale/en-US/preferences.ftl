@@ -14,6 +14,16 @@ pref-model = Model
 pref-ollama-config-title = Ollama Configuration
 pref-ollamaBaseUrl = Ollama Base URL
 pref-ollamaModel = Model (e.g., mistral, neural-chat)
+pref-ollama-manual-model = Manual Model (Fallback):
+
+pref-ollama-test-connection = Test Connection
+pref-ollama-refresh-models = Refresh Models
+pref-ollama-benchmark = Benchmark
+pref-ollama-download = Download Model
+pref-ollama-download-model = Model Name:
+pref-ollama-download-start = Start Download
+pref-ollama-download-cancel = Cancel
+
 pref-ollama-help = 
     Ollama allows you to run LLMs locally. 
     First, download and install Ollama from ollama.ai, 

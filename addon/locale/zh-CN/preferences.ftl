@@ -14,6 +14,16 @@ pref-model = 模型
 pref-ollama-config-title = Ollama 配置
 pref-ollamaBaseUrl = Ollama 地址
 pref-ollamaModel = 模型（如 mistral, neural-chat）
+pref-ollama-manual-model = 手动输入模型（备用）：
+
+pref-ollama-test-connection = 测试连接
+pref-ollama-refresh-models = 刷新模型列表
+pref-ollama-benchmark = 性能基准测试
+pref-ollama-download = 下载模型
+pref-ollama-download-model = 模型名称：
+pref-ollama-download-start = 开始下载
+pref-ollama-download-cancel = 取消
+
 pref-ollama-help = 
     Ollama 让您可以在本地运行大语言模型。
     首先从 ollama.ai 下载并安装 Ollama，
