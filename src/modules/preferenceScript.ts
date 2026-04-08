@@ -25,6 +25,10 @@ function getPrefElement(_window: Window, key: string): HTMLElement | null {
   );
 }
 
+function resolveOllamaModelName(model: any): string {
+  return String(model?.name || model?.model || "").trim();
+}
+
 export async function registerPrefsScripts(_window: Window) {
   addon.data.prefs = {
     window: _window,
@@ -273,33 +277,53 @@ async function handleTestConnection(_window: Window) {
 
 async function handleRefreshModels(_window: Window) {
   const menulist = getPrefElement(_window, "ollamaModel") as any;
-  const menupopup = menulist?.querySelector("menupopup") as any;
   const statusEl = _window.document.getElementById(
     "ollama-connection-status",
   ) as HTMLElement | null;
 
-  if (!menulist || !menupopup) return;
+  if (!menulist) return;
 
-  menupopup.innerHTML = '<menuitem label="Loading models..." value="" />';
+  if (typeof menulist.removeAllItems === "function") {
+    menulist.removeAllItems();
+  }
+  if (typeof menulist.appendItem === "function") {
+    menulist.appendItem("Loading models...", "");
+  }
   if (statusEl) statusEl.textContent = "Loading...";
 
   try {
-    const models = await getOllamaModels();
+    const rawModels = await getOllamaModels();
+    const models = rawModels
+      .map((m) => ({
+        name: resolveOllamaModelName(m),
+        size: Number((m as any)?.size || 0),
+      }))
+      .filter((m) => m.name.length > 0);
 
     if (models.length === 0) {
-      menupopup.innerHTML =
-        '<menuitem label="No models found. Download one first." value="" />';
+      if (typeof menulist.removeAllItems === "function") {
+        menulist.removeAllItems();
+      }
+      if (typeof menulist.appendItem === "function") {
+        menulist.appendItem("No models found. Download one first.", "");
+      }
       if (statusEl) statusEl.textContent = "No models installed";
       return;
     }
 
-    menupopup.innerHTML = "";
-    models.forEach((model: OllamaModel) => {
-      const sizeInGB = (model.size / 1024 / 1024 / 1024).toFixed(1);
-      const menuitem = _window.document.createElement("menuitem");
-      menuitem.setAttribute("label", `${model.name} (${sizeInGB}GB)`);
-      menuitem.setAttribute("value", model.name);
-      menupopup.appendChild(menuitem);
+    if (typeof menulist.removeAllItems === "function") {
+      menulist.removeAllItems();
+    }
+
+    models.forEach((model) => {
+      const sizeInGB =
+        model.size > 0
+          ? ` (${(model.size / 1024 / 1024 / 1024).toFixed(1)}GB)`
+          : "";
+      const label = `${model.name}${sizeInGB}`;
+      if (typeof menulist.appendItem === "function") {
+        menulist.appendItem(label, model.name);
+      }
     });
 
     const prefModel = String(getPref("ollamaModel") || "").trim();
@@ -310,8 +334,12 @@ async function handleRefreshModels(_window: Window) {
     if (statusEl)
       statusEl.textContent = `Found ${models.length} model(s) ✓`;
   } catch (error) {
-    menupopup.innerHTML =
-      '<menuitem label="Failed to load models. Check connection." value="" />';
+    if (typeof menulist.removeAllItems === "function") {
+      menulist.removeAllItems();
+    }
+    if (typeof menulist.appendItem === "function") {
+      menulist.appendItem("Failed to load models. Check connection.", "");
+    }
     if (statusEl)
       statusEl.textContent = "Connection failed ✗";
   }
