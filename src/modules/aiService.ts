@@ -71,6 +71,17 @@ function parseJSONLinesChunk(chunk: string) {
   return lines;
 }
 
+function isHttp404Error(error: unknown): boolean {
+  return error instanceof Error && /status code 404/i.test(error.message);
+}
+
+function messagesToOllamaPrompt(messages: ChatMessage[]): string {
+  const prompt = messages
+    .map((m) => `${m.role.toUpperCase()}: ${m.content}`)
+    .join("\n\n");
+  return `${prompt}\n\nASSISTANT:`;
+}
+
 async function requestChatCompletionStream(
   url: string,
   headers: Record<string, string>,
@@ -208,7 +219,12 @@ async function requestOllamaChatStream(
 
       try {
         const data = JSON.parse(line);
-        const message = data?.message?.content;
+        const message =
+          typeof data?.message?.content === "string"
+            ? data.message.content
+            : typeof data?.response === "string"
+              ? data.response
+              : "";
         if (typeof message === "string" && message.length > 0) {
           fullText += message;
           onToken?.(fullText);
@@ -351,18 +367,27 @@ async function requestOllamaChatCompletion(
   options: RequestOptions = {},
 ) {
   const model = getRequiredStringPref("ollamaModel", "Ollama Model");
-  const ollamaBaseUrl = String(getPref("ollamaBaseUrl") || "http://localhost:11434");
+  const ollamaBaseUrl = normalizeOllamaBaseUrl(
+    String(getPref("ollamaBaseUrl") || "http://localhost:11434"),
+  );
   const temperature = Number(getPref("temperature") ?? 0.2);
   const useStream =
     options.stream !== undefined
       ? options.stream
       : Boolean(getPref("enableStreaming"));
 
-  const url = normalizeEndpoint(ollamaBaseUrl, true);
-  const body = {
+  const chatUrl = `${ollamaBaseUrl}/api/chat`;
+  const generateUrl = `${ollamaBaseUrl}/api/generate`;
+  const chatBody = {
     model,
     messages,
-    stream: useStream,
+    options: {
+      temperature,
+    },
+  };
+  const generateBody = {
+    model,
+    prompt: messagesToOllamaPrompt(messages),
     options: {
       temperature,
     },
@@ -370,36 +395,75 @@ async function requestOllamaChatCompletion(
 
   if (useStream) {
     try {
-      return await requestOllamaChatStream(url, body, options);
+      return await requestOllamaChatStream(chatUrl, chatBody, options);
     } catch (error) {
       if (error instanceof Error && error.message === "REQUEST_CANCELLED") {
         throw error;
       }
-      ztoolkit.log("ollama stream fallback", error);
+      if (!isHttp404Error(error)) {
+        ztoolkit.log("ollama stream fallback", error);
+      }
+      // Older Ollama versions may not expose /api/chat.
+      if (isHttp404Error(error)) {
+        return requestOllamaChatStream(generateUrl, generateBody, options);
+      }
     }
   }
 
   options.onCancelAvailable?.(() => {});
 
-  const xhr = await Zotero.HTTP.request("POST", url, {
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(body),
-    responseType: "json",
-  });
+  try {
+    const xhr = await Zotero.HTTP.request("POST", chatUrl, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ ...chatBody, stream: false }),
+      responseType: "json",
+    });
 
-  if (!xhr || xhr.status !== 200) {
-    throw new Error(`Request failed: ${xhr?.status || "unknown status"}`);
+    if (!xhr || xhr.status !== 200) {
+      throw new Error(`Request failed: ${xhr?.status || "unknown status"}`);
+    }
+
+    const response = xhr.response;
+    const content = response?.message?.content;
+    if (!content || typeof content !== "string") {
+      throw new Error("No valid response returned by ollama /api/chat.");
+    }
+
+    return content.trim();
+  } catch (error) {
+    if (!isHttp404Error(error)) {
+      throw error;
+    }
+
+    // Fallback for older Ollama versions: /api/generate
+    const xhr = await Zotero.HTTP.request("POST", generateUrl, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ ...generateBody, stream: false }),
+      responseType: "json",
+    });
+
+    if (!xhr || xhr.status !== 200) {
+      throw new Error(`Request failed: ${xhr?.status || "unknown status"}`);
+    }
+
+    const response = xhr.response;
+    const content =
+      typeof response?.response === "string"
+        ? response.response
+        : typeof response?.message?.content === "string"
+          ? response.message.content
+          : "";
+
+    if (!content) {
+      throw new Error("No valid response returned by ollama fallback /api/generate.");
+    }
+
+    return content.trim();
   }
-
-  const response = xhr.response;
-  const content = response?.message?.content;
-  if (!content || typeof content !== "string") {
-    throw new Error("No valid response returned by ollama.");
-  }
-
-  return content.trim();
 }
 
 export async function translateSelection(
