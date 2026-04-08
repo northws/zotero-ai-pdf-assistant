@@ -103,6 +103,9 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
     case "load":
       registerPrefsScripts(data.window);
       break;
+    case "aiProviderChange":
+      // AI provider selection is handled by the preferenceScript
+      break;
     default:
       return;
   }

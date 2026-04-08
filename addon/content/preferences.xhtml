@@ -10,39 +10,94 @@
     preference="enable"
     data-l10n-id="pref-enable"
   />
+  
+  <!-- AI Provider Selection -->
   <hbox align="center">
     <html:label
-      for="zotero-prefpane-__addonRef__-apiBaseUrl"
-      data-l10n-id="pref-apiBaseUrl"
+      for="zotero-prefpane-__addonRef__-aiProvider"
+      data-l10n-id="pref-aiProvider"
     ></html:label>
-    <html:input
-      type="text"
-      id="zotero-prefpane-__addonRef__-apiBaseUrl"
-      preference="apiBaseUrl"
-    ></html:input>
+    <html:select
+      id="zotero-prefpane-__addonRef__-aiProvider"
+      preference="aiProvider"
+      onchange="Zotero.__addonInstance__.hooks.onPrefsEvent('aiProviderChange', this.value)"
+    >
+      <html:option value="openai" data-l10n-id="pref-aiProvider-openai">OpenAI</html:option>
+      <html:option value="ollama" data-l10n-id="pref-aiProvider-ollama">Ollama (Local)</html:option>
+    </html:select>
   </hbox>
-  <hbox align="center">
-    <html:label
-      for="zotero-prefpane-__addonRef__-apiKey"
-      data-l10n-id="pref-apiKey"
-    ></html:label>
-    <html:input
-      type="password"
-      id="zotero-prefpane-__addonRef__-apiKey"
-      preference="apiKey"
-    ></html:input>
-  </hbox>
-  <hbox align="center">
-    <html:label
-      for="zotero-prefpane-__addonRef__-model"
-      data-l10n-id="pref-model"
-    ></html:label>
-    <html:input
-      type="text"
-      id="zotero-prefpane-__addonRef__-model"
-      preference="model"
-    ></html:input>
-  </hbox>
+
+  <!-- OpenAI Configuration Section -->
+  <groupbox id="openai-config-box">
+    <label><html:h3 data-l10n-id="pref-openai-config-title"></html:h3></label>
+    <hbox align="center">
+      <html:label
+        for="zotero-prefpane-__addonRef__-apiBaseUrl"
+        data-l10n-id="pref-apiBaseUrl"
+      ></html:label>
+      <html:input
+        type="text"
+        id="zotero-prefpane-__addonRef__-apiBaseUrl"
+        preference="apiBaseUrl"
+      ></html:input>
+    </hbox>
+    <hbox align="center">
+      <html:label
+        for="zotero-prefpane-__addonRef__-apiKey"
+        data-l10n-id="pref-apiKey"
+      ></html:label>
+      <html:input
+        type="password"
+        id="zotero-prefpane-__addonRef__-apiKey"
+        preference="apiKey"
+      ></html:input>
+    </hbox>
+    <hbox align="center">
+      <html:label
+        for="zotero-prefpane-__addonRef__-model"
+        data-l10n-id="pref-model"
+      ></html:label>
+      <html:input
+        type="text"
+        id="zotero-prefpane-__addonRef__-model"
+        preference="model"
+      ></html:input>
+    </hbox>
+  </groupbox>
+
+  <!-- Ollama Configuration Section -->
+  <groupbox id="ollama-config-box" style="display: none;">
+    <label><html:h3 data-l10n-id="pref-ollama-config-title"></html:h3></label>
+    <hbox align="center">
+      <html:label
+        for="zotero-prefpane-__addonRef__-ollamaBaseUrl"
+        data-l10n-id="pref-ollamaBaseUrl"
+      ></html:label>
+      <html:input
+        type="text"
+        id="zotero-prefpane-__addonRef__-ollamaBaseUrl"
+        preference="ollamaBaseUrl"
+        value="http://localhost:11434"
+      ></html:input>
+    </hbox>
+    <hbox align="center">
+      <html:label
+        for="zotero-prefpane-__addonRef__-ollamaModel"
+        data-l10n-id="pref-ollamaModel"
+      ></html:label>
+      <html:input
+        type="text"
+        id="zotero-prefpane-__addonRef__-ollamaModel"
+        preference="ollamaModel"
+        placeholder="mistral, neural-chat, openchat..."
+      ></html:input>
+    </hbox>
+    <hbox>
+      <html:p data-l10n-id="pref-ollama-help"></html:p>
+    </hbox>
+  </groupbox>
+
+  <!-- Common Settings -->
   <hbox align="center">
     <html:label
       for="zotero-prefpane-__addonRef__-temperature"

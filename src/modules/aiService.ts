@@ -14,11 +14,21 @@ interface RequestOptions {
   historyMessages?: ChatMessage[];
 }
 
-function normalizeEndpoint(url: string): string {
+function normalizeEndpoint(url: string, isOllama: boolean = false): string {
   const endpoint = (url || "").trim().replace(/\/$/, "");
   if (!endpoint) {
-    return "https://api.openai.com/v1/chat/completions";
+    return isOllama
+      ? "http://localhost:11434/api/chat"
+      : "https://api.openai.com/v1/chat/completions";
   }
+  if (isOllama) {
+    // For ollama, endpoint should end with /api/chat
+    if (endpoint.endsWith("/api/chat")) {
+      return endpoint;
+    }
+    return `${endpoint}/api/chat`;
+  }
+  // For OpenAI
   if (endpoint.endsWith("/chat/completions")) {
     return endpoint;
   }
@@ -43,6 +53,16 @@ function parseSSEChunk(chunk: string) {
     .filter((line) => line.startsWith("data:"));
 
   return lines.map((line) => line.slice(5).trim()).filter(Boolean);
+}
+
+function parseJSONLinesChunk(chunk: string) {
+  // ollama returns JSON Lines format (one JSON object per line)
+  const lines = chunk
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+
+  return lines;
 }
 
 async function requestChatCompletionStream(
@@ -154,7 +174,112 @@ async function requestChatCompletionStream(
   return fullText.trim();
 }
 
+async function requestOllamaChatStream(
+  url: string,
+  body: Record<string, unknown>,
+  options: RequestOptions = {},
+) {
+  const { onToken, onCancelAvailable } = options;
+  let fullText = "";
+  let buffer = "";
+  let consumedLength = 0;
+  let cancelled = false;
+
+  const appendChunk = (raw: string) => {
+    if (!raw) {
+      return;
+    }
+
+    buffer += raw;
+    const lines = buffer.split("\n");
+    // Keep the last incomplete line in buffer
+    buffer = lines.pop() || "";
+
+    for (const line of lines) {
+      if (!line.trim()) {
+        continue;
+      }
+
+      try {
+        const data = JSON.parse(line);
+        const message = data?.message?.content;
+        if (typeof message === "string" && message.length > 0) {
+          fullText += message;
+          onToken?.(fullText);
+        }
+        // Check if this is the last message
+        if (data?.done === true) {
+          // Stream complete
+        }
+      } catch (_error) {
+        // Ignore malformed JSON lines
+      }
+    }
+  };
+
+  let xhr: XMLHttpRequest;
+  try {
+    xhr = await Zotero.HTTP.request("POST", url, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ ...body, stream: true }),
+      responseType: "text",
+      timeout: 0,
+      cancellerReceiver: (canceller: () => void) => {
+        onCancelAvailable?.(() => {
+          cancelled = true;
+          canceller();
+        });
+      },
+      requestObserver: (req: XMLHttpRequest) => {
+        req.onprogress = () => {
+          const text = req.responseText || "";
+          if (text.length <= consumedLength) {
+            return;
+          }
+          const chunk = text.slice(consumedLength);
+          consumedLength = text.length;
+          appendChunk(chunk);
+        };
+      },
+    });
+  } catch (error) {
+    if (cancelled) {
+      throw new Error("REQUEST_CANCELLED");
+    }
+    throw error;
+  }
+
+  onCancelAvailable?.(() => {});
+
+  const finalText = xhr.responseText || "";
+  if (finalText.length > consumedLength) {
+    appendChunk(finalText.slice(consumedLength));
+  }
+
+  if (!fullText.trim()) {
+    throw new Error("No streaming content received from ollama.");
+  }
+
+  return fullText.trim();
+}
+
 export async function requestChatCompletion(
+  messages: ChatMessage[],
+  options: RequestOptions = {},
+) {
+  const aiProvider = String(getPref("aiProvider") || "openai").toLowerCase();
+  
+  if (aiProvider === "ollama") {
+    return requestOllamaChatCompletion(messages, options);
+  }
+  
+  // Default to OpenAI
+  return requestOpenAIChatCompletion(messages, options);
+}
+
+async function requestOpenAIChatCompletion(
   messages: ChatMessage[],
   options: RequestOptions = {},
 ) {
@@ -167,7 +292,7 @@ export async function requestChatCompletion(
       ? options.stream
       : Boolean(getPref("enableStreaming"));
 
-  const url = normalizeEndpoint(apiBaseUrl);
+  const url = normalizeEndpoint(apiBaseUrl, false);
   const headers = {
     "Content-Type": "application/json",
     Authorization: `Bearer ${apiKey}`,
@@ -210,6 +335,62 @@ export async function requestChatCompletion(
   const content = response?.choices?.[0]?.message?.content;
   if (!content || typeof content !== "string") {
     throw new Error("No valid assistant content returned by API.");
+  }
+
+  return content.trim();
+}
+
+async function requestOllamaChatCompletion(
+  messages: ChatMessage[],
+  options: RequestOptions = {},
+) {
+  const model = getRequiredStringPref("ollamaModel", "Ollama Model");
+  const ollamaBaseUrl = String(getPref("ollamaBaseUrl") || "http://localhost:11434");
+  const temperature = Number(getPref("temperature") ?? 0.2);
+  const useStream =
+    options.stream !== undefined
+      ? options.stream
+      : Boolean(getPref("enableStreaming"));
+
+  const url = normalizeEndpoint(ollamaBaseUrl, true);
+  const body = {
+    model,
+    messages,
+    stream: useStream,
+    options: {
+      temperature,
+    },
+  };
+
+  if (useStream) {
+    try {
+      return await requestOllamaChatStream(url, body, options);
+    } catch (error) {
+      if (error instanceof Error && error.message === "REQUEST_CANCELLED") {
+        throw error;
+      }
+      ztoolkit.log("ollama stream fallback", error);
+    }
+  }
+
+  options.onCancelAvailable?.(() => {});
+
+  const xhr = await Zotero.HTTP.request("POST", url, {
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+    responseType: "json",
+  });
+
+  if (!xhr || xhr.status !== 200) {
+    throw new Error(`Request failed: ${xhr?.status || "unknown status"}`);
+  }
+
+  const response = xhr.response;
+  const content = response?.message?.content;
+  if (!content || typeof content !== "string") {
+    throw new Error("No valid response returned by ollama.");
   }
 
   return content.trim();
