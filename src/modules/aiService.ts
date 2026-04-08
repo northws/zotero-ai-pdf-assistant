@@ -71,8 +71,22 @@ function parseJSONLinesChunk(chunk: string) {
   return lines;
 }
 
-function isHttp404Error(error: unknown): boolean {
-  return error instanceof Error && /status code 404/i.test(error.message);
+function errorToMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message || String(error);
+  }
+  if (typeof error === "string") {
+    return error;
+  }
+  try {
+    return JSON.stringify(error);
+  } catch (_e) {
+    return String(error);
+  }
+}
+
+function isCancelledError(error: unknown): boolean {
+  return /REQUEST_CANCELLED/i.test(errorToMessage(error));
 }
 
 function messagesToOllamaPrompt(messages: ChatMessage[]): string {
@@ -396,16 +410,20 @@ async function requestOllamaChatCompletion(
   if (useStream) {
     try {
       return await requestOllamaChatStream(chatUrl, chatBody, options);
-    } catch (error) {
-      if (error instanceof Error && error.message === "REQUEST_CANCELLED") {
-        throw error;
+    } catch (chatError) {
+      if (isCancelledError(chatError)) {
+        throw chatError;
       }
-      if (!isHttp404Error(error)) {
-        ztoolkit.log("ollama stream fallback", error);
-      }
-      // Older Ollama versions may not expose /api/chat.
-      if (isHttp404Error(error)) {
-        return requestOllamaChatStream(generateUrl, generateBody, options);
+      try {
+        return await requestOllamaChatStream(generateUrl, generateBody, options);
+      } catch (generateError) {
+        ztoolkit.log("ollama stream fallback failed", {
+          chatError: errorToMessage(chatError),
+          generateError: errorToMessage(generateError),
+        });
+        throw new Error(
+          `Ollama request failed on both endpoints. /api/chat: ${errorToMessage(chatError)}; /api/generate: ${errorToMessage(generateError)}`,
+        );
       }
     }
   }
@@ -432,37 +450,38 @@ async function requestOllamaChatCompletion(
     }
 
     return content.trim();
-  } catch (error) {
-    if (!isHttp404Error(error)) {
-      throw error;
+  } catch (chatError) {
+    try {
+      const xhr = await Zotero.HTTP.request("POST", generateUrl, {
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ...generateBody, stream: false }),
+        responseType: "json",
+      });
+
+      if (!xhr || xhr.status !== 200) {
+        throw new Error(`Request failed: ${xhr?.status || "unknown status"}`);
+      }
+
+      const response = xhr.response;
+      const content =
+        typeof response?.response === "string"
+          ? response.response
+          : typeof response?.message?.content === "string"
+            ? response.message.content
+            : "";
+
+      if (!content) {
+        throw new Error("No valid response returned by ollama fallback /api/generate.");
+      }
+
+      return content.trim();
+    } catch (generateError) {
+      throw new Error(
+        `Ollama request failed on both endpoints. /api/chat: ${errorToMessage(chatError)}; /api/generate: ${errorToMessage(generateError)}`,
+      );
     }
-
-    // Fallback for older Ollama versions: /api/generate
-    const xhr = await Zotero.HTTP.request("POST", generateUrl, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ ...generateBody, stream: false }),
-      responseType: "json",
-    });
-
-    if (!xhr || xhr.status !== 200) {
-      throw new Error(`Request failed: ${xhr?.status || "unknown status"}`);
-    }
-
-    const response = xhr.response;
-    const content =
-      typeof response?.response === "string"
-        ? response.response
-        : typeof response?.message?.content === "string"
-          ? response.message.content
-          : "";
-
-    if (!content) {
-      throw new Error("No valid response returned by ollama fallback /api/generate.");
-    }
-
-    return content.trim();
   }
 }
 
