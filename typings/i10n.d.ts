@@ -29,6 +29,7 @@ export type FluentMessageId =
   | 'pref-ollama-manual-model'
   | 'pref-ollama-refresh-models'
   | 'pref-ollama-test-connection'
+  | 'pref-ollama-think'
   | 'pref-ollamaBaseUrl'
   | 'pref-ollamaModel'
   | 'pref-openai-config-title'

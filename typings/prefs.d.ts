@@ -14,6 +14,7 @@ declare namespace _ZoteroTypes {
       "model": string;
       "ollamaBaseUrl": string;
       "ollamaModel": string;
+      "ollamaThink": boolean;
       "temperature": number;
       "enableStreaming": boolean;
       "targetLanguage": string;
