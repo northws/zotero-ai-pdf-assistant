@@ -68,6 +68,8 @@ For privacy-friendly local model inference:
 
 **Full Ollama setup guide**: See [OLLAMA_SETUP.md](./OLLAMA_SETUP.md)
 
+**Advanced features** (model management, benchmarking): See [OLLAMA_ADVANCED.md](./OLLAMA_ADVANCED.md)
+
 ### Common Settings (Both Providers)
 
 - **Temperature**: (0.0-2.0) Control response creativity
