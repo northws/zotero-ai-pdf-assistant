@@ -91,6 +91,18 @@ export async function registerPrefsScripts(_window: Window) {
     const downloadCancelBtn = _window.document.getElementById(
       "ollama-download-cancel-btn",
     ) as HTMLElement | null;
+    const recQwen08Btn = _window.document.getElementById(
+      "ollama-rec-model-qwen35-08b",
+    ) as HTMLElement | null;
+    const recQwen2Btn = _window.document.getElementById(
+      "ollama-rec-model-qwen35-2b",
+    ) as HTMLElement | null;
+    const recQwen4Btn = _window.document.getElementById(
+      "ollama-rec-model-qwen35-4b",
+    ) as HTMLElement | null;
+    const recGemmaBtn = _window.document.getElementById(
+      "ollama-rec-model-gemma4-e2b",
+    ) as HTMLElement | null;
 
     if (testBtn && !(testBtn as any)._ollamaBound) {
       testBtn.addEventListener("click", () => handleTestConnection(_window));
@@ -116,6 +128,30 @@ export async function registerPrefsScripts(_window: Window) {
       downloadCancelBtn.addEventListener("click", () => handleToggleDownloadUI(_window));
       (downloadCancelBtn as any)._ollamaBound = true;
     }
+    if (recQwen08Btn && !(recQwen08Btn as any)._ollamaBound) {
+      recQwen08Btn.addEventListener("click", () =>
+        handlePickRecommendedModel(_window, "qwen3.5:0.8b"),
+      );
+      (recQwen08Btn as any)._ollamaBound = true;
+    }
+    if (recQwen2Btn && !(recQwen2Btn as any)._ollamaBound) {
+      recQwen2Btn.addEventListener("click", () =>
+        handlePickRecommendedModel(_window, "qwen3.5:2b"),
+      );
+      (recQwen2Btn as any)._ollamaBound = true;
+    }
+    if (recQwen4Btn && !(recQwen4Btn as any)._ollamaBound) {
+      recQwen4Btn.addEventListener("click", () =>
+        handlePickRecommendedModel(_window, "qwen3.5:4b"),
+      );
+      (recQwen4Btn as any)._ollamaBound = true;
+    }
+    if (recGemmaBtn && !(recGemmaBtn as any)._ollamaBound) {
+      recGemmaBtn.addEventListener("click", () =>
+        handlePickRecommendedModel(_window, "gemma4:e2b"),
+      );
+      (recGemmaBtn as any)._ollamaBound = true;
+    }
 
     // Load models on initial load
     await handleRefreshModels(_window);
@@ -125,6 +161,28 @@ export async function registerPrefsScripts(_window: Window) {
     _window.document.addEventListener("DOMContentLoaded", initializeProviderUI);
   } else {
     initializeProviderUI();
+  }
+}
+
+function handlePickRecommendedModel(_window: Window, modelName: string) {
+  const input = _window.document.getElementById(
+    "ollama-download-model-input",
+  ) as HTMLInputElement | null;
+  const progressBox = _window.document.getElementById(
+    "ollama-progress-box",
+  ) as HTMLElement | null;
+  const progressText = _window.document.getElementById(
+    "ollama-progress-text",
+  ) as HTMLElement | null;
+
+  if (!input) return;
+
+  input.value = modelName;
+
+  if (progressBox && progressText) {
+    progressBox.style.display = "block";
+    progressText.style.color = "#0066cc";
+    progressText.textContent = `Selected model: ${modelName}`;
   }
 }
 
