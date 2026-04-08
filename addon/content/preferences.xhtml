@@ -70,7 +70,7 @@
     <label><html:h3 data-l10n-id="pref-ollama-config-title"></html:h3></label>
     
     <!-- Connection and Service Controls -->
-    <hbox>
+    <hbox align="center">
       <html:label
         for="zotero-prefpane-__addonRef__-ollamaBaseUrl"
         data-l10n-id="pref-ollamaBaseUrl"
@@ -80,95 +80,97 @@
         id="zotero-prefpane-__addonRef__-ollamaBaseUrl"
         preference="ollamaBaseUrl"
         value="http://localhost:11434"
+        style="flex: 1;"
       ></html:input>
-      <html:button
+      <button
         id="ollama-test-connection-btn"
         data-l10n-id="pref-ollama-test-connection"
         style="margin-left: 10px;"
-      ></html:button>
+      ></button>
     </hbox>
     
     <!-- Connection Status -->
-    <hbox>
-      <html:span
-        id="ollama-connection-status"
-        style="color: #666; font-size: 12px; margin-left: 120px;"
-      ></html:span>
-    </hbox>
+    <label
+      id="ollama-connection-status"
+      style="color: #666; font-size: 11px; margin-left: 150px;"
+    ></label>
 
     <!-- Model List and Management -->
-    <hbox>
+    <hbox align="center">
       <html:label
-        for="zotero-prefpane-__addonRef__-ollamaModel"
         data-l10n-id="pref-ollamaModel"
+        style="margin-right: 10px;"
       ></html:label>
-      <html:select
+      <menulist
         id="zotero-prefpane-__addonRef__-ollamaModel"
         style="flex: 1;"
       >
-        <html:option value="">Loading models...</html:option>
-      </html:select>
+        <menupopup>
+          <menuitem label="Loading models..." value="" />
+        </menupopup>
+      </menulist>
     </hbox>
 
     <!-- Manual Model Input (fallback) -->
-    <hbox>
+    <hbox align="center">
       <html:label data-l10n-id="pref-ollama-manual-model"></html:label>
       <html:input
         type="text"
         id="zotero-prefpane-__addonRef__-ollamaModel-manual"
         preference="ollamaModel"
         placeholder="mistral, neural-chat, openchat..."
+        style="flex: 1;"
       ></html:input>
     </hbox>
 
     <!-- Model Management Buttons -->
     <hbox style="margin-top: 10px;">
-      <html:button
+      <button
         id="ollama-refresh-models-btn"
         data-l10n-id="pref-ollama-refresh-models"
-      ></html:button>
-      <html:button
+      ></button>
+      <button
         id="ollama-benchmark-btn"
         data-l10n-id="pref-ollama-benchmark"
         style="margin-left: 10px;"
-      ></html:button>
-      <html:button
+      ></button>
+      <button
         id="ollama-download-btn"
         data-l10n-id="pref-ollama-download"
         style="margin-left: 10px;"
-      ></html:button>
+      ></button>
     </hbox>
 
     <!-- Download Dialog -->
-    <hbox id="ollama-download-section" style="display: none; margin-top: 10px;">
-      <html:label
-        for="ollama-download-model-input"
-        data-l10n-id="pref-ollama-download-model"
-      ></html:label>
-      <html:input
-        type="text"
-        id="ollama-download-model-input"
-        placeholder="e.g., llama2, mistral, neural-chat"
-      ></html:input>
-      <html:button
-        id="ollama-download-start-btn"
-        data-l10n-id="pref-ollama-download-start"
-        style="margin-left: 10px;"
-      ></html:button>
-      <html:button
-        id="ollama-download-cancel-btn"
-        data-l10n-id="pref-ollama-download-cancel"
-        style="margin-left: 10px;"
-      ></html:button>
-    </hbox>
+    <groupbox id="ollama-download-section" style="display: none; margin-top: 10px;">
+      <label data-l10n-id="pref-ollama-download-model"></label>
+      <hbox align="center">
+        <html:input
+          type="text"
+          id="ollama-download-model-input"
+          placeholder="e.g., llama2, mistral, neural-chat"
+          style="flex: 1;"
+        ></html:input>
+        <button
+          id="ollama-download-start-btn"
+          data-l10n-id="pref-ollama-download-start"
+          style="margin-left: 10px;"
+        ></button>
+        <button
+          id="ollama-download-cancel-btn"
+          data-l10n-id="pref-ollama-download-cancel"
+          style="margin-left: 10px;"
+        ></button>
+      </hbox>
+    </groupbox>
 
     <!-- Progress Information -->
-    <hbox id="ollama-progress-box" style="display: none; margin-top: 10px;">
-      <html:span
+    <groupbox id="ollama-progress-box" style="display: none; margin-top: 10px;">
+      <label
         id="ollama-progress-text"
-        style="color: #0066cc; font-size: 12px;"
-      ></html:span>
-    </hbox>
+        style="color: #0066cc; font-size: 11px;"
+      ></label>
+    </groupbox>
 
     <!-- Help Text -->
     <hbox>

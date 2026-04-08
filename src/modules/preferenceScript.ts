@@ -54,40 +54,40 @@ export async function registerPrefsScripts(_window: Window) {
   const initializeOllamaUI = async () => {
     const testBtn = _window.document.getElementById(
       "ollama-test-connection-btn",
-    ) as HTMLButtonElement | null;
+    ) as HTMLElement | null;
     const refreshBtn = _window.document.getElementById(
       "ollama-refresh-models-btn",
-    ) as HTMLButtonElement | null;
+    ) as HTMLElement | null;
     const benchmarkBtn = _window.document.getElementById(
       "ollama-benchmark-btn",
-    ) as HTMLButtonElement | null;
+    ) as HTMLElement | null;
     const downloadBtn = _window.document.getElementById(
       "ollama-download-btn",
-    ) as HTMLButtonElement | null;
+    ) as HTMLElement | null;
     const downloadStartBtn = _window.document.getElementById(
       "ollama-download-start-btn",
-    ) as HTMLButtonElement | null;
+    ) as HTMLElement | null;
     const downloadCancelBtn = _window.document.getElementById(
       "ollama-download-cancel-btn",
-    ) as HTMLButtonElement | null;
+    ) as HTMLElement | null;
 
     if (testBtn) {
-      testBtn.onclick = () => handleTestConnection(_window);
+      testBtn.addEventListener("click", () => handleTestConnection(_window));
     }
     if (refreshBtn) {
-      refreshBtn.onclick = () => handleRefreshModels(_window);
+      refreshBtn.addEventListener("click", () => handleRefreshModels(_window));
     }
     if (benchmarkBtn) {
-      benchmarkBtn.onclick = () => handleBenchmarkModel(_window);
+      benchmarkBtn.addEventListener("click", () => handleBenchmarkModel(_window));
     }
     if (downloadBtn) {
-      downloadBtn.onclick = () => handleToggleDownloadUI(_window);
+      downloadBtn.addEventListener("click", () => handleToggleDownloadUI(_window));
     }
     if (downloadStartBtn) {
-      downloadStartBtn.onclick = () => handleDownloadModel(_window);
+      downloadStartBtn.addEventListener("click", () => handleDownloadModel(_window));
     }
     if (downloadCancelBtn) {
-      downloadCancelBtn.onclick = () => handleToggleDownloadUI(_window);
+      downloadCancelBtn.addEventListener("click", () => handleToggleDownloadUI(_window));
     }
 
     // Load models on initial load
@@ -126,50 +126,57 @@ async function handleTestConnection(_window: Window) {
 }
 
 async function handleRefreshModels(_window: Window) {
-  const select = _window.document.getElementById(
+  const menulist = _window.document.getElementById(
     "zotero-prefpane-__addonRef__-ollamaModel",
-  ) as HTMLSelectElement | null;
+  ) as any;
+  const menupopup = menulist?.querySelector("menupopup") as any;
   const statusEl = _window.document.getElementById(
     "ollama-connection-status",
   ) as HTMLElement | null;
 
-  if (!select) return;
+  if (!menulist || !menupopup) return;
 
-  select.innerHTML = '<option value="">Loading models...</option>';
+  menupopup.innerHTML = '<menuitem label="Loading models..." value="" />';
   if (statusEl) statusEl.textContent = "Loading...";
 
   try {
     const models = await getOllamaModels();
 
     if (models.length === 0) {
-      select.innerHTML =
-        '<option value="">No models found. Download one first.</option>';
+      menupopup.innerHTML =
+        '<menuitem label="No models found. Download one first." value="" />';
+      if (statusEl) statusEl.textContent = "No models installed";
       return;
     }
 
-    select.innerHTML = "";
+    menupopup.innerHTML = "";
     models.forEach((model: OllamaModel) => {
-      const option = _window.document.createElement("option");
-      option.value = model.name;
       const sizeInGB = (model.size / 1024 / 1024 / 1024).toFixed(1);
-      option.textContent = `${model.name} (${sizeInGB}GB)`;
-      select.appendChild(option);
+      const menuitem = _window.document.createElement("menuitem");
+      menuitem.setAttribute("label", `${model.name} (${sizeInGB}GB)`);
+      menuitem.setAttribute("value", model.name);
+      menupopup.appendChild(menuitem);
     });
 
+    // Select first model by default
+    if (models.length > 0) {
+      menulist.value = models[0].name;
+    }
+
     if (statusEl)
-      statusEl.textContent = `Found ${models.length} model(s)`;
+      statusEl.textContent = `Found ${models.length} model(s) ✓`;
   } catch (error) {
-    select.innerHTML =
-      '<option value="">Failed to load models. Check connection.</option>';
+    menupopup.innerHTML =
+      '<menuitem label="Failed to load models. Check connection." value="" />';
     if (statusEl)
-      statusEl.textContent = "Connection failed";
+      statusEl.textContent = "Connection failed ✗";
   }
 }
 
 async function handleBenchmarkModel(_window: Window) {
-  const select = _window.document.getElementById(
+  const menulist = _window.document.getElementById(
     "zotero-prefpane-__addonRef__-ollamaModel",
-  ) as HTMLSelectElement | null;
+  ) as any;
   const progressBox = _window.document.getElementById(
     "ollama-progress-box",
   ) as HTMLElement | null;
@@ -177,9 +184,9 @@ async function handleBenchmarkModel(_window: Window) {
     "ollama-progress-text",
   ) as HTMLElement | null;
 
-  if (!select || !progressBox || !progressText) return;
+  if (!menulist || !progressBox || !progressText) return;
 
-  const model = select.value;
+  const model = menulist.value || menulist.selectedItem?.value;
   if (!model) {
     progressText.textContent = "Please select a model first";
     progressText.style.color = "#cc0000";
