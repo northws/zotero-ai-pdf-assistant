@@ -1,7 +1,7 @@
 {
   "name": "zotero-ai-pdf-assistant",
   "type": "module",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "description": "Zotero plugin for AI chat and translation on PDF selections via OpenAI-compatible APIs",
   "config": {
     "addonName": "Zotero AI PDF Assistant",
