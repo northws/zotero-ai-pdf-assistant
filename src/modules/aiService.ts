@@ -381,6 +381,8 @@ async function requestOllamaChatCompletion(
   options: RequestOptions = {},
 ) {
   const model = getRequiredStringPref("ollamaModel", "Ollama Model");
+  const ollamaThink = Boolean(getPref("ollamaThink"));
+  const ollamaDisableThink = Boolean(getPref("ollamaDisableThink"));
   const ollamaBaseUrl = normalizeOllamaBaseUrl(
     String(getPref("ollamaBaseUrl") || "http://localhost:11434"),
   );
@@ -392,9 +394,15 @@ async function requestOllamaChatCompletion(
 
   const chatUrl = `${ollamaBaseUrl}/api/chat`;
   const generateUrl = `${ollamaBaseUrl}/api/generate`;
+  const thinkPayload = ollamaDisableThink
+    ? { think: false }
+    : ollamaThink
+      ? { think: true }
+      : {};
   const chatBody = {
     model,
     messages,
+    ...thinkPayload,
     options: {
       temperature,
     },
@@ -402,6 +410,7 @@ async function requestOllamaChatCompletion(
   const generateBody = {
     model,
     prompt: messagesToOllamaPrompt(messages),
+    ...thinkPayload,
     options: {
       temperature,
     },

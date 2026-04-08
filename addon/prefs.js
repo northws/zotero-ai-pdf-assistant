@@ -12,6 +12,7 @@ pref("model", "gpt-4o-mini");
 pref("ollamaBaseUrl", "http://localhost:11434");
 pref("ollamaModel", "mistral");
 pref("ollamaThink", false);
+pref("ollamaDisableThink", false);
 
 // Common Settings
 pref("temperature", 0.2);

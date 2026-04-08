@@ -16,7 +16,9 @@ pref-ollamaBaseUrl = Ollama Base URL
 pref-ollamaModel = Model (e.g., mistral, neural-chat)
 pref-ollama-manual-model = Manual Model (Fallback):
 pref-ollama-think =
-    .label = Enable think mode (for reasoning models)
+    .label = Force enable think mode
+pref-ollama-disable-think =
+    .label = Force disable think mode (takes priority)
 
 pref-ollama-test-connection = Test Connection
 pref-ollama-refresh-models = Refresh Models

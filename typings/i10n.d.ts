@@ -21,6 +21,7 @@ export type FluentMessageId =
   | 'pref-model'
   | 'pref-ollama-benchmark'
   | 'pref-ollama-config-title'
+  | 'pref-ollama-disable-think'
   | 'pref-ollama-download'
   | 'pref-ollama-download-cancel'
   | 'pref-ollama-download-model'
