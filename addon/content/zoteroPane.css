@@ -1,0 +1,81 @@
+@import url("chrome://zoteroaipdfassistant/content/katex.min.css");
+
+.zoteroaipdfassistant-popup-container {
+  width: min(72vw, 520px);
+  min-width: 260px;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--material-medium);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--material-background);
+}
+
+.zoteroaipdfassistant-popup-buttons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.zoteroaipdfassistant-popup-output {
+  width: 100%;
+  min-height: 120px;
+  max-height: 320px;
+  overflow: auto;
+  resize: none;
+  box-sizing: border-box;
+  border: 1px solid var(--material-quiet);
+  border-radius: 4px;
+  padding: 8px;
+  line-height: 1.5;
+  background: var(--material-background);
+  color: var(--material-foreground);
+}
+
+.zoteroaipdfassistant-popup-output:empty::before {
+  content: attr(data-placeholder);
+  color: var(--fill-secondary);
+}
+
+.zoteroaipdfassistant-popup-output p,
+.zoteroaipdfassistant-popup-output ul,
+.zoteroaipdfassistant-popup-output ol,
+.zoteroaipdfassistant-popup-output pre,
+.zoteroaipdfassistant-popup-output h1,
+.zoteroaipdfassistant-popup-output h2,
+.zoteroaipdfassistant-popup-output h3,
+.zoteroaipdfassistant-popup-output h4,
+.zoteroaipdfassistant-popup-output h5,
+.zoteroaipdfassistant-popup-output h6 {
+  margin: 0 0 8px 0;
+}
+
+.zoteroaipdfassistant-popup-output pre {
+  padding: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--material-background) 85%, black);
+  overflow-x: auto;
+}
+
+.zoteroaipdfassistant-popup-output code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+}
+
+.zoteroaipdfassistant-popup-output a {
+  color: var(--accent-blue);
+}
+
+.zoteroaipdfassistant-popup-output .math-block {
+  overflow-x: auto;
+  margin: 0 0 8px 0;
+}
+
+.zoteroaipdfassistant-popup-buttons {
+  flex-shrink: 0;
+}

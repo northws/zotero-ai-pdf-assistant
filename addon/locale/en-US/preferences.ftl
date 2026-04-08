@@ -1,0 +1,13 @@
+pref-title = AI PDF Assistant
+pref-enable =
+    .label = Enable plugin
+pref-apiBaseUrl = API Base URL
+pref-apiKey = API Key
+pref-model = Model
+pref-temperature = Temperature
+pref-enableStreaming =
+    .label = Enable streaming output
+pref-targetLanguage = Translate target language
+pref-translateSystemPrompt = Translate system prompt
+pref-chatSystemPrompt = Chat system prompt
+pref-help = { $name } Build { $version } { $time }

@@ -1,0 +1,9 @@
+pref("enable", true);
+pref("apiBaseUrl", "https://api.openai.com");
+pref("apiKey", "");
+pref("model", "gpt-4o-mini");
+pref("temperature", 0.2);
+pref("enableStreaming", true);
+pref("targetLanguage", "Chinese");
+pref("translateSystemPrompt", "You are a precise academic translator.");
+pref("chatSystemPrompt", "You are a helpful research assistant.");

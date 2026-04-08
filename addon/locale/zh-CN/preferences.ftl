@@ -1,0 +1,13 @@
+pref-title = AI PDF 助手
+pref-enable =
+    .label = 启用插件
+pref-apiBaseUrl = API Base URL
+pref-apiKey = API Key
+pref-model = 模型
+pref-temperature = 温度
+pref-enableStreaming =
+    .label = 启用流式输出
+pref-targetLanguage = 翻译目标语言
+pref-translateSystemPrompt = 翻译系统提示词
+pref-chatSystemPrompt = 对话系统提示词
+pref-help = { $name } Build { $version } { $time }
