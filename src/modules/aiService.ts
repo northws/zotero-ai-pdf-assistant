@@ -22,11 +22,7 @@ function normalizeEndpoint(url: string, isOllama: boolean = false): string {
       : "https://api.openai.com/v1/chat/completions";
   }
   if (isOllama) {
-    // For ollama, endpoint should end with /api/chat
-    if (endpoint.endsWith("/api/chat")) {
-      return endpoint;
-    }
-    return `${endpoint}/api/chat`;
+    return `${normalizeOllamaBaseUrl(endpoint)}/api/chat`;
   }
   // For OpenAI
   if (endpoint.endsWith("/chat/completions")) {
@@ -36,6 +32,16 @@ function normalizeEndpoint(url: string, isOllama: boolean = false): string {
     return `${endpoint}/chat/completions`;
   }
   return `${endpoint}/v1/chat/completions`;
+}
+
+function normalizeOllamaBaseUrl(url: string): string {
+  const raw = (url || "").trim().replace(/\/$/, "");
+  if (!raw) {
+    return "http://localhost:11434";
+  }
+
+  // Users may paste endpoint paths; normalize them back to base URL.
+  return raw.replace(/\/(api(?:\/(?:chat|generate|tags|pull|version))?)$/i, "");
 }
 
 function getRequiredStringPref(key: any, name: string): string {
@@ -468,8 +474,10 @@ export interface OllamaBenchmarkResult {
  * Get list of available models from Ollama service
  */
 export async function getOllamaModels(): Promise<OllamaModel[]> {
-  const ollamaBaseUrl = String(getPref("ollamaBaseUrl") || "http://localhost:11434");
-  const tagsUrl = `${ollamaBaseUrl.replace(/\/$/, "")}/api/tags`;
+  const ollamaBaseUrl = normalizeOllamaBaseUrl(
+    String(getPref("ollamaBaseUrl") || "http://localhost:11434"),
+  );
+  const tagsUrl = `${ollamaBaseUrl}/api/tags`;
 
   try {
     const xhr = await Zotero.HTTP.request("GET", tagsUrl, {
@@ -496,45 +504,46 @@ export async function testOllamaConnection(): Promise<{
   message: string;
   responseTime?: number;
 }> {
-  const ollamaBaseUrl = String(getPref("ollamaBaseUrl") || "http://localhost:11434");
-  const healthUrl = `${ollamaBaseUrl.replace(/\/$/, "")}/api/generate`;
+  const ollamaBaseUrl = normalizeOllamaBaseUrl(
+    String(getPref("ollamaBaseUrl") || "http://localhost:11434"),
+  );
+  const versionUrl = `${ollamaBaseUrl}/api/version`;
+  const tagsUrl = `${ollamaBaseUrl}/api/tags`;
 
   const startTime = Date.now();
 
   try {
-    const xhr = await Zotero.HTTP.request("POST", healthUrl, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "test",
-        prompt: "test",
-        stream: false,
-      }),
+    // Prefer lightweight health endpoint first.
+    await Zotero.HTTP.request("GET", versionUrl, {
       responseType: "json",
       timeout: 5000,
     });
 
     const responseTime = Date.now() - startTime;
-
-    // Even if model not found, if we got a response, connection is good
-    if (xhr && xhr.status >= 200 && xhr.status < 500) {
+    return {
+      status: "success",
+      message: `Connected to Ollama at ${ollamaBaseUrl}`,
+      responseTime,
+    };
+  } catch (_error) {
+    // Fallback for older/newer variants.
+    try {
+      await Zotero.HTTP.request("GET", tagsUrl, {
+        responseType: "json",
+        timeout: 5000,
+      });
+      const responseTime = Date.now() - startTime;
       return {
         status: "success",
         message: `Connected to Ollama at ${ollamaBaseUrl}`,
         responseTime,
       };
+    } catch (error) {
+      return {
+        status: "failed",
+        message: `Connection failed. Check URL (${ollamaBaseUrl}) and Ollama service: ${error instanceof Error ? error.message : "Unknown error"}`,
+      };
     }
-
-    return {
-      status: "failed",
-      message: `Ollama returned: ${xhr?.status || "unknown"}`,
-    };
-  } catch (error) {
-    return {
-      status: "failed",
-      message: `Connection failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-    };
   }
 }
 
@@ -545,8 +554,10 @@ export async function benchmarkOllamaModel(
   modelName: string,
   testPrompt: string = "Hello, how are you?",
 ): Promise<OllamaBenchmarkResult> {
-  const ollamaBaseUrl = String(getPref("ollamaBaseUrl") || "http://localhost:11434");
-  const generateUrl = `${ollamaBaseUrl.replace(/\/$/, "")}/api/generate`;
+  const ollamaBaseUrl = normalizeOllamaBaseUrl(
+    String(getPref("ollamaBaseUrl") || "http://localhost:11434"),
+  );
+  const generateUrl = `${ollamaBaseUrl}/api/generate`;
 
   const startTime = Date.now();
 
@@ -601,8 +612,10 @@ export async function pullOllamaModel(
   modelName: string,
   onProgress?: (status: string) => void,
 ): Promise<{ success: boolean; message: string }> {
-  const ollamaBaseUrl = String(getPref("ollamaBaseUrl") || "http://localhost:11434");
-  const pullUrl = `${ollamaBaseUrl.replace(/\/$/, "")}/api/pull`;
+  const ollamaBaseUrl = normalizeOllamaBaseUrl(
+    String(getPref("ollamaBaseUrl") || "http://localhost:11434"),
+  );
+  const pullUrl = `${ollamaBaseUrl}/api/pull`;
 
   try {
     onProgress?.(`Downloading model: ${modelName}...`);
