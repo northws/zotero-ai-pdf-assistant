@@ -495,7 +495,6 @@ async function requestOllamaChatCompletion(
     } catch (generateError) {
       throw new Error(
         `Ollama request failed on both endpoints. /api/chat: ${errorToMessage(chatError)}; /api/generate: ${errorToMessage(generateError)}`,
-        { cause: generateError },
         { cause: chatError },
       );
     }
