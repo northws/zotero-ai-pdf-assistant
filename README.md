@@ -83,14 +83,14 @@ For privacy-friendly local model inference:
 
 ## Comparison: OpenAI vs Ollama
 
-| Aspect | OpenAI | Ollama |
-|--------|--------|--------|
-| **Cost** | API fees | Free (once installed) |
-| **Privacy** | Data sent to cloud | All local, 100% private |
-| **Internet** | Required | Optional (offline capable) |
-| **Speed** | Fast API calls | Varies by hardware |
-| **Quality** | High-quality models | Good local options |
-| **Setup** | Just API key | Download + local setup |
+| Aspect       | OpenAI              | Ollama                     |
+| ------------ | ------------------- | -------------------------- |
+| **Cost**     | API fees            | Free (once installed)      |
+| **Privacy**  | Data sent to cloud  | All local, 100% private    |
+| **Internet** | Required            | Optional (offline capable) |
+| **Speed**    | Fast API calls      | Varies by hardware         |
+| **Quality**  | High-quality models | Good local options         |
+| **Setup**    | Just API key        | Download + local setup     |
 
 ## Usage
 
@@ -100,6 +100,7 @@ Once configured, use the plugin:
 2. **Chat**: Select PDF text → Right-click → **AI PDF Assistant** → **Chat**
 
 Output appears in a popup with streaming responses and mathematics support.
+
 - `Temperature`
 - `Translate target language`
 - Optional system prompts for translate/chat

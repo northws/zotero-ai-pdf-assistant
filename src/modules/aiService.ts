@@ -47,7 +47,9 @@ function normalizeOllamaBaseUrl(url: string): string {
 function getRequiredStringPref(key: any, name: string): string {
   const value = String(getPref(key) || "").trim();
   if (!value) {
-    throw new Error(`${name} is empty. Please configure it in plugin settings.`);
+    throw new Error(
+      `${name} is empty. Please configure it in plugin settings.`,
+    );
   }
   return value;
 }
@@ -306,11 +308,11 @@ export async function requestChatCompletion(
   options: RequestOptions = {},
 ) {
   const aiProvider = String(getPref("aiProvider") || "openai").toLowerCase();
-  
+
   if (aiProvider === "ollama") {
     return requestOllamaChatCompletion(messages, options);
   }
-  
+
   // Default to OpenAI
   return requestOpenAIChatCompletion(messages, options);
 }
@@ -341,12 +343,7 @@ async function requestOpenAIChatCompletion(
 
   if (useStream) {
     try {
-      return await requestChatCompletionStream(
-        url,
-        headers,
-        body,
-        options,
-      );
+      return await requestChatCompletionStream(url, headers, body, options);
     } catch (error) {
       if (error instanceof Error && error.message === "REQUEST_CANCELLED") {
         throw error;
@@ -424,7 +421,11 @@ async function requestOllamaChatCompletion(
         throw chatError;
       }
       try {
-        return await requestOllamaChatStream(generateUrl, generateBody, options);
+        return await requestOllamaChatStream(
+          generateUrl,
+          generateBody,
+          options,
+        );
       } catch (generateError) {
         ztoolkit.log("ollama stream fallback failed", {
           chatError: errorToMessage(chatError),
@@ -482,7 +483,9 @@ async function requestOllamaChatCompletion(
             : "";
 
       if (!content) {
-        throw new Error("No valid response returned by ollama fallback /api/generate.");
+        throw new Error(
+          "No valid response returned by ollama fallback /api/generate.",
+        );
       }
 
       return content.trim();
@@ -577,7 +580,9 @@ export async function getOllamaModels(): Promise<OllamaModel[]> {
     });
 
     if (!xhr || xhr.status !== 200) {
-      throw new Error(`Failed to fetch models: ${xhr?.status || "unknown status"}`);
+      throw new Error(
+        `Failed to fetch models: ${xhr?.status || "unknown status"}`,
+      );
     }
 
     const models = xhr.response?.models || [];

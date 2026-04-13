@@ -12,13 +12,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zaldehyde/zotero-ai-pdf-assistant.git"
+    "url": "git+https://github.com/northws/zotero-ai-pdf-assistant.git"
   },
   "author": "zaldehyde",
   "bugs": {
-    "url": "https://github.com/zaldehyde/zotero-ai-pdf-assistant/issues"
+    "url": "https://github.com/northws/zotero-ai-pdf-assistant/issues"
   },
-  "homepage": "https://github.com/zaldehyde/zotero-ai-pdf-assistant#readme",
+  "homepage": "https://github.com/northws/zotero-ai-pdf-assistant#readme",
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "postinstall": "node scripts/fix-scaffold-color-compat.mjs",

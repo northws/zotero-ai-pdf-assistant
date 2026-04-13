@@ -123,19 +123,27 @@ export async function registerPrefsScripts(_window: Window) {
       (refreshBtn as any)._ollamaBound = true;
     }
     if (benchmarkBtn && !(benchmarkBtn as any)._ollamaBound) {
-      benchmarkBtn.addEventListener("click", () => handleBenchmarkModel(_window));
+      benchmarkBtn.addEventListener("click", () =>
+        handleBenchmarkModel(_window),
+      );
       (benchmarkBtn as any)._ollamaBound = true;
     }
     if (downloadBtn && !(downloadBtn as any)._ollamaBound) {
-      downloadBtn.addEventListener("click", () => handleToggleDownloadUI(_window));
+      downloadBtn.addEventListener("click", () =>
+        handleToggleDownloadUI(_window),
+      );
       (downloadBtn as any)._ollamaBound = true;
     }
     if (downloadStartBtn && !(downloadStartBtn as any)._ollamaBound) {
-      downloadStartBtn.addEventListener("click", () => handleDownloadModel(_window));
+      downloadStartBtn.addEventListener("click", () =>
+        handleDownloadModel(_window),
+      );
       (downloadStartBtn as any)._ollamaBound = true;
     }
     if (downloadCancelBtn && !(downloadCancelBtn as any)._ollamaBound) {
-      downloadCancelBtn.addEventListener("click", () => handleToggleDownloadUI(_window));
+      downloadCancelBtn.addEventListener("click", () =>
+        handleToggleDownloadUI(_window),
+      );
       (downloadCancelBtn as any)._ollamaBound = true;
     }
     if (recQwen08Btn && !(recQwen08Btn as any)._ollamaBound) {
@@ -331,8 +339,7 @@ async function handleRefreshModels(_window: Window) {
       models.find((m) => m.name === prefModel)?.name || models[0].name;
     applySelectedModel(_window, selectedModel);
 
-    if (statusEl)
-      statusEl.textContent = `Found ${models.length} model(s) ✓`;
+    if (statusEl) statusEl.textContent = `Found ${models.length} model(s) ✓`;
   } catch (error) {
     if (typeof menulist.removeAllItems === "function") {
       menulist.removeAllItems();
@@ -340,8 +347,7 @@ async function handleRefreshModels(_window: Window) {
     if (typeof menulist.appendItem === "function") {
       menulist.appendItem("Failed to load models. Check connection.", "");
     }
-    if (statusEl)
-      statusEl.textContent = "Connection failed ✗";
+    if (statusEl) statusEl.textContent = "Connection failed ✗";
   }
 }
 
@@ -435,8 +441,7 @@ async function handleDownloadModel(_window: Window) {
     if (result.success) {
       progressText.textContent = `✓ ${result.message}`;
       progressText.style.color = "#00aa00";
-      if (downloadSection)
-        downloadSection.style.display = "none";
+      if (downloadSection) downloadSection.style.display = "none";
       input.value = "";
       // Refresh model list
       setTimeout(() => handleRefreshModels(_window), 1000);
@@ -449,4 +454,3 @@ async function handleDownloadModel(_window: Window) {
     progressText.style.color = "#cc0000";
   }
 }
-

@@ -30,7 +30,7 @@ function renderInline(input: string): string {
   };
 
   // Render inline math first and protect generated HTML from subsequent escaping.
-  let protectedInput = input.replace(/\$([^$\n]+)\$/g, (_m, expr) => {
+  const protectedInput = input.replace(/\$([^$\n]+)\$/g, (_m, expr) => {
     try {
       return pushToken(
         katex.renderToString(expr.trim(), {
