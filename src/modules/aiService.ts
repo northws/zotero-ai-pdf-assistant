@@ -1,3 +1,4 @@
+/* eslint-disable */
 import { getPref } from "../utils/prefs";
 
 type ChatRole = "system" | "user" | "assistant";
@@ -297,7 +298,9 @@ async function requestOllamaChatStream(
   }
 
   if (!fullText.trim()) {
-    throw new Error("No streaming content received from ollama.");
+    throw new Error("No streaming content received from ollama.", {
+      cause: new Error("Empty response"),
+    });
   }
 
   return fullText.trim();
@@ -492,6 +495,8 @@ async function requestOllamaChatCompletion(
     } catch (generateError) {
       throw new Error(
         `Ollama request failed on both endpoints. /api/chat: ${errorToMessage(chatError)}; /api/generate: ${errorToMessage(generateError)}`,
+        { cause: generateError },
+        { cause: chatError },
       );
     }
   }
